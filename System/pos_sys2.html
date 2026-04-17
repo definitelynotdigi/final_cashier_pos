@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="styles.css">
+    <title>FamilyFOOD | POS</title>
+</head>
+
+<body>
+
+    <div class="main-content">
+        <div class="terminal-header">
+            <h1 style="margin:0; letter-spacing: -2px;">FamilyFOOD - MENU</h1>
+            <input type="text" id="food-search" placeholder="Search food name or code (e.g. M1)..." class="search-bar"
+                oninput="handleSearch()">
+        </div>
+
+        <div class="category-nav">
+            <button class="cat-btn active" onclick="filterMenu('all')"><span>All</span></button>
+            <button class="cat-btn" onclick="filterMenu('meals')"><span>Meals</span></button>
+            <button class="cat-btn" onclick="filterMenu('burgers')"><span>Burgers</span></button>
+            <button class="cat-btn" onclick="filterMenu('sides')"><span>Sides</span></button>
+            <button class="cat-btn" onclick="filterMenu('drinks')"><span>Drinks</span></button>
+            <button class="cat-btn" onclick="filterMenu('dessert')"><span>Dessert</span></button>
+        </div>
+
+        <div class="menu-grid" id="menu-grid"></div>
+    </div>
+
+    <div class="order-sidebar">
+        <div class="order-header">
+            <span>CURRENT ORDER</span>
+            <span id="terminal-clock">--:--:-- --</span>
+        </div>
+
+        <div class="cart-container" id="cart-list">
+            <div style="text-align: center; color: #888; margin-top: 60px;">No items selected</div>
+        </div>
+
+        <div class="order-footer">
+
+            <div class="order-type-selection">
+                <label class="type-option">
+                    <input type="radio" name="order-type" value="Dine In" checked>
+                    DINE IN
+                </label>
+                <label class="type-option">
+                    <input type="radio" name="order-type" value="Take Out">
+                    TAKE OUT
+                </label>
+            </div>
+            <div class="summary-line">
+                <span>Subtotal</span>
+                <span id="subtotal">₱0.00</span>
+            </div>
+            <div class="summary-line" style="color: #666;">
+                <span>VAT (12%)</span>
+                <span id="tax">₱0.00</span>
+            </div>
+            <div class="summary-line discount-check">
+                <input type="checkbox" id="pwd-check" onchange="handleDiscountClick()">
+                <label for="pwd-check">Senior/PWD Discount</label>
+            </div>
+            <div class="summary-line grand-total">
+                <span>TOTAL</span>
+                <span id="grand-total">₱0.00</span>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="checkout-btn" style="background: #ff4444; flex: 1;" onclick="clearOrder()">CLEAR
+                    ALL</button>
+                <button class="checkout-btn" style="flex: 2;" onclick="processOrder()">SUBMIT ORDER</button>
+            </div>
+        </div>
+
+        <div id="modal-overlay"
+            style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center;">
+
+            <div id="alert-modal" class="modal-content-box" style="display:none;">
+                <h2 id="alert-title"
+                    style="text-align:center; color: var(--wood-dark); border-bottom: 2px solid var(--wood-medium); padding-bottom: 10px;">
+                    NOTICE</h2>
+                <div
+                    style="padding: 30px 0; text-align:center; font-size: 1.1rem; color: var(--wood-dark); min-height: 80px; display: flex; align-items: center; justify-content: center;">
+                    <p id="alert-message" style="font-weight: bold;"></p>
+                </div>
+                <div style="display:flex; justify-content:center;">
+                    <button class="modal-btn yes" onclick="closeNotice()">OKAY</button>
+                </div>
+            </div>
+
+            <div id="confirm-clear-modal" class="modal-content-box" style="display:none;">
+                <h2
+                    style="text-align:center; color: var(--wood-dark); border-bottom: 2px solid var(--wood-medium); padding-bottom: 10px;">
+                    CONFIRMATION</h2>
+                <div
+                    style="padding: 30px 0; text-align:center; font-size: 1.1rem; color: var(--wood-dark); min-height: 80px; display: flex; align-items: center; justify-content: center;">
+                    <p style="font-weight: bold;">Are you sure you want to CLEAR ALL items from the tray?</p>
+                </div>
+                <div style="display:flex; gap:20px;">
+                    <button class="modal-btn no" onclick="closeClearModal(false)">NO</button>
+                    <button class="modal-btn yes" onclick="closeClearModal(true)">YES</button>
+                </div>
+            </div>
+
+            <div id="notice-modal" class="modal-content-box" style="display:none;">
+                <h2
+                    style="text-align:center; color: var(--wood-dark); border-bottom: 2px solid var(--wood-medium); padding-bottom: 10px;">
+                    NOTICE</h2>
+                <div
+                    style="padding: 30px 0; text-align:center; font-size: 1.1rem; color: var(--wood-dark); min-height: 80px; display: flex; align-items: center; justify-content: center;">
+                    <p style="font-weight: bold;">Please add items to the order first.</p>
+                </div>
+                <div style="display:flex; justify-content:center;">
+                    <button class="modal-btn yes" style="width: 100%; border: 3px solid var(--wood-medium);"
+                        onclick="closeNotice()">OKAY</button>
+                </div>
+            </div>
+
+            <div id="discount-modal" class="modal-content-box" style="display:none;">
+                <h2 style="text-align:center; border-bottom: 2px solid #000; padding-bottom:10px;">DISCOUNT</h2>
+                <div style="padding: 20px 0; font-size: 0.9rem; line-height: 1.4;">
+                    <p><strong>R.A. No. 9994 :</strong> If the group of diners is composed entirely of senior citizens,
+                        all of whom present valid senior citizens IDs, each shall be entitled to a 20% discount and
+                        exemption from Value Added Tax.</p>
+                    <br>
+                    <p><strong>R.A. No. 10754 :</strong> At least twenty percent (20%) discount and exemption from the
+                        value-added tax (VAT), if applicable, on the following sale of goods and services for the
+                        exclusive use and enjoyment or availment of the PWD.</p>
+                </div>
+                <h3 style="text-align:center; margin-bottom:20px;">ADD DISCOUNT THIS TIME FOR CUSTOMER?</h3>
+                <div style="display:flex; gap:20px;">
+                    <button class="modal-btn no" onclick="closeModal('discount', false)">NO</button>
+                    <button class="modal-btn yes" onclick="closeModal('discount', true)">YES</button>
+                </div>
+            </div>
+
+            <div id="complete-modal" class="modal-content-box" style="display:none;">
+    <h2 style="text-align:center;">SUBMIT ORDER <span style="color:#28a745;" id="modal-order-id">#----</span>?</h2>
+    <hr>
+    <div style="padding: 20px 0; text-align:center; font-size: 0.95rem; color: var(--wood-dark);">
+        <p>This will send the order details directly to the <strong>Kitchen</strong> for preparation.</p>
+        <p style="margin-top:10px;">The customer will be notified to wait until the kitchen staff has finished preparing the meal.</p>
+        <p style="margin-top:10px; font-weight:bold;">PROCEED WITH THIS ORDER?</p>
+    </div>
+    <div style="display:flex; gap:20px;">
+        <button class="modal-btn no" onclick="closeModal('complete', false)">NO</button>
+        <button class="modal-btn yes" onclick="closeModal('complete', true)">YES</button>
+    </div>
+</div>
+        </div>
+
+        <script src="script.js"></script>
+</body>
+
+</html>
